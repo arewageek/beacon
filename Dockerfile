@@ -5,7 +5,8 @@ RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /beacon-api ./cmd/api
 
-FROM gcr.io/distroless/static-debian12:nonroot
+FROM alpine:3
 COPY --from=build /beacon-api /beacon-api
+USER nobody
 EXPOSE 8080
 ENTRYPOINT ["/beacon-api"]
