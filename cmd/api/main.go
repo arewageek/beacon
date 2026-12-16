@@ -3,15 +3,14 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
-	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"log"
 	"net/http"
 	"os"
-	"strings"
 	"time"
 
 	"beacon/internal/announce"
@@ -23,30 +22,7 @@ type config struct {
 	flowURL string
 	token   string
 	author  string
-}
-
-// flowPayload is the part of Bitbucket's "pull request created" event the flow reads.
-type flowPayload struct {
-	Actor       actor       `json:"actor"`
-	PullRequest pullRequest `json:"pullrequest"`
-}
-
-type actor struct {
-	DisplayName string `json:"display_name"`
-}
-
-type pullRequest struct {
-	Title  string `json:"title"`
-	Source struct {
-		Branch struct {
-			Name string `json:"name"`
-		} `json:"branch"`
-	} `json:"source"`
-	Links struct {
-		HTML struct {
-			Href string `json:"href"`
-		} `json:"html"`
-	} `json:"links"`
+	port    string
 }
 
 func newHandler(cfg config, client *http.Client) http.Handler {
@@ -57,7 +33,8 @@ func newHandler(cfg config, client *http.Client) http.Handler {
 	})
 
 	mux.HandleFunc("POST /announce", func(w http.ResponseWriter, r *http.Request) {
-		if !authorized(r, cfg.token) {
+		given, want := []byte(r.Header.Get("Authorization")), []byte("Bearer "+cfg.token)
+		if subtle.ConstantTimeCompare(given, want) != 1 {
 			reply(w, http.StatusUnauthorized, "missing or wrong token")
 			return
 		}
@@ -86,21 +63,16 @@ func newHandler(cfg config, client *http.Client) http.Handler {
 	return mux
 }
 
-// authorized compares digests so that timing says nothing about the token, its length included.
-func authorized(r *http.Request, token string) bool {
-	given, found := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-	a, b := sha256.Sum256([]byte(given)), sha256.Sum256([]byte(token))
-
-	return found && subtle.ConstantTimeCompare(a[:], b[:]) == 1
-}
-
+// forward sends the flow the parts of Bitbucket's "pull request created" event that it reads.
 func forward(ctx context.Context, client *http.Client, cfg config, req announce.Request) error {
-	payload := flowPayload{Actor: actor{DisplayName: cfg.author}}
-	payload.PullRequest.Title = req.Branch
-	payload.PullRequest.Source.Branch.Name = req.Branch
-	payload.PullRequest.Links.HTML.Href = req.PRURL
-
-	body, err := json.Marshal(payload)
+	body, err := json.Marshal(map[string]any{
+		"actor": map[string]any{"display_name": cfg.author},
+		"pullrequest": map[string]any{
+			"title":  req.Branch,
+			"source": map[string]any{"branch": map[string]any{"name": req.Branch}},
+			"links":  map[string]any{"html": map[string]any{"href": req.PRURL}},
+		},
+	})
 	if err != nil {
 		return err
 	}
@@ -132,7 +104,12 @@ func reply(w http.ResponseWriter, status int, message string) {
 }
 
 func configFromEnv() (config, error) {
-	cfg := config{flowURL: os.Getenv("FLOW_URL"), token: os.Getenv("BEACON_TOKEN"), author: os.Getenv("BEACON_AUTHOR")}
+	cfg := config{
+		flowURL: os.Getenv("FLOW_URL"),
+		token:   os.Getenv("BEACON_TOKEN"),
+		author:  os.Getenv("BEACON_AUTHOR"),
+		port:    cmp.Or(os.Getenv("PORT"), "8080"),
+	}
 
 	if cfg.flowURL == "" || cfg.author == "" || len(cfg.token) < minTokenLength {
 		return cfg, errors.New("set FLOW_URL, BEACON_AUTHOR and a BEACON_TOKEN of at least 32 characters")
@@ -147,13 +124,8 @@ func main() {
 		log.Fatal(err)
 	}
 
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
-
 	server := &http.Server{
-		Addr:              ":" + port,
+		Addr:              ":" + cfg.port,
 		Handler:           newHandler(cfg, &http.Client{Timeout: 10 * time.Second}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,

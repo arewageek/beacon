@@ -38,7 +38,7 @@ func post(t *testing.T, flowStatus int, token, body string) (int, string) {
 func TestAnnounceForwardsWhatTheFlowReads(t *testing.T) {
 	status, received := post(t, http.StatusAccepted, testToken, validBody)
 
-	want := `{"actor":{"display_name":"Jane Doe"},"pullrequest":{"title":"BIPW-1-thing","source":{"branch":{"name":"BIPW-1-thing"}},"links":{"html":{"href":"https://bitbucket.org/acme/site/pull-requests/1"}}}}`
+	want := `{"actor":{"display_name":"Jane Doe"},"pullrequest":{"links":{"html":{"href":"https://bitbucket.org/acme/site/pull-requests/1"}},"source":{"branch":{"name":"BIPW-1-thing"}},"title":"BIPW-1-thing"}}`
 	if status != http.StatusAccepted || received != want {
 		t.Fatalf("got %d and %s", status, received)
 	}
