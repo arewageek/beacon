@@ -1,39 +1,44 @@
 # beacon
 
-Announces a pull request in a Teams chat. An MCP tool calls a small API, which forwards to a
-Power Automate flow that posts the message.
+Beacon tells your team about your new pull requests, so you don't have to write the message
+yourself.
 
-    Claude → announce_pr (cmd/mcp) → POST /announce (cmd/api) → Power Automate → Teams
+## What it does
 
-## API
+When Claude opens a pull request for you, or when you ask it to announce one, beacon posts a
+message in your team's chat on Microsoft Teams. The message goes out under your name and looks
+like this:
 
-| Variable | Meaning |
-| --- | --- |
-| `FLOW_URL` | The flow's HTTP URL. Secret. |
-| `BEACON_TOKEN` | Shared secret callers send; 32+ characters. `openssl rand -hex 32` |
-| `BEACON_AUTHOR` | Your Bitbucket display name; the flow only posts for it |
-| `PORT` | Defaults to 8080 |
+> Hi everyone,
+>
+> I have a PR on BIP
+>
+> **Branch:** BIPW-229-queue-image-watermarking
+>
+> **Url:** https://bitbucket.org/mburton9/benue-infopedia/pull-requests/193
+>
+> Thanks!
 
-Deploy the `Dockerfile` to any container host that gives you HTTPS, and set the variables there.
+The greeting can be customized however you want.
 
-    curl -X POST https://beacon.example.com/announce \
-      -H "Authorization: Bearer $BEACON_TOKEN" -H 'Content-Type: application/json' \
-      -d '{"branch":"my-branch","pr_url":"https://bitbucket.org/acme/site/pull-requests/1"}'
+## Why it exists
 
-`GET /healthz` answers 200 when it is up.
+A pull request that nobody knows about waits for review. Having Bitbucket announce it by itself
+needs admin rights on the repository, and beacon does the job without them.
 
-## MCP server
+## How it works
 
-    go build -o bin/beacon-mcp ./cmd/mcp
+1. You ask Claude to announce a pull request.
+2. Claude hands beacon the branch name and the pull request link.
+3. Beacon checks them and passes them on to a Power Automate flow.
+4. The flow writes the message and posts it in the chat.
 
-    read -rsp 'Token: ' BEACON_TOKEN
-    claude mcp add beacon --scope user \
-      -e BEACON_URL=https://beacon.example.com -e BEACON_TOKEN="$BEACON_TOKEN" \
-      -- "$PWD/bin/beacon-mcp"
-    unset BEACON_TOKEN
+The wording of the message and the chat it goes to are both set in the flow, so you can change
+them without touching beacon.
 
-Claude Code stores the token in `~/.claude.json`.
+## What keeps it safe
 
-## Tests
-
-    go test ./...
+- Only someone holding your secret key can send an announcement through beacon.
+- It accepts only Bitbucket pull request links and ordinary branch names, so nobody can slip
+  other content into your chat.
+- The private address of your flow stays with beacon and is never given to Claude.
