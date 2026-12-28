@@ -13,7 +13,7 @@ import (
 	"os"
 	"time"
 
-	"beacon/internal/announce"
+	"github.com/arewageek/beacon/apps/beacon/internal/announce"
 )
 
 const minTokenLength = 32

@@ -92,7 +92,7 @@ If your host offers a health check, point it at `/healthz`. Opening that address
 ```bash
 git clone https://github.com/arewageek/beacon.git
 cd beacon
-go build -o bin/beacon-mcp ./cmd/mcp
+go build -C apps/beacon -o "$PWD/bin/beacon-mcp" ./cmd/mcp
 
 read -rsp 'Token: ' BEACON_TOKEN; echo
 claude mcp add beacon --scope user \

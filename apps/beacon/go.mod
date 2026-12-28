@@ -1,4 +1,4 @@
-module beacon
+module github.com/arewageek/beacon/apps/beacon
 
 go 1.27.5
 
