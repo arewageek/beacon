@@ -11,11 +11,11 @@ like this:
 
 > Hi everyone,
 >
-> I have a PR on BIP
+> I have a PR on Acme
 >
-> **Branch:** BIPW-229-queue-image-watermarking
+> **Branch:** ACME-12-add-dark-mode
 >
-> **Url:** https://bitbucket.org/mburton9/benue-infopedia/pull-requests/193
+> **Url:** https://bitbucket.org/acme/website/pull-requests/42
 >
 > Thanks!
 
@@ -42,3 +42,65 @@ them without touching beacon.
 - It accepts only Bitbucket pull request links and ordinary branch names, so nobody can slip
   other content into your chat.
 - The private address of your flow stays with beacon and is never given to Claude.
+
+## Set it up for your team
+
+Each person runs their own copy, with their own flow and their own key.
+
+You need:
+
+- Go 1.27 or later
+- Claude Code
+- Power Automate. The web request trigger may need a premium licence.
+- A place that can run a Docker container and gives it an HTTPS address
+
+### 1. Create the flow
+
+1. In Power Automate, create a flow that starts with **When an HTTP request is received**. Set who
+   can trigger it to **Anyone**.
+2. Add the Teams action **Post message in a chat or channel**, and pick your chat.
+3. In the message box, switch to the code view (`</>`), paste this and save while still in code
+   view:
+
+   ```html
+   <p>Hi everyone,</p>
+   <p>I have a PR</p>
+   <p>Branch: @{triggerBody()?['pullrequest']?['source']?['branch']?['name']}</p>
+   <p>Url: <a href="@{triggerBody()?['pullrequest']?['links']?['html']?['href']}">@{triggerBody()?['pullrequest']?['links']?['html']?['href']}</a></p>
+   <p>Thanks!</p>
+   ```
+
+4. Copy the trigger's URL. Keep it private: anyone who has it can post to your chat.
+
+Try it with a test chat first.
+
+### 2. Run beacon
+
+Deploy this repository using its `Dockerfile`, with these settings:
+
+| Name | Value |
+| --- | --- |
+| `FLOW_URL` | The URL you copied from the flow |
+| `BEACON_TOKEN` | A secret key of at least 32 characters. Make one with `openssl rand -hex 32` |
+| `BEACON_AUTHOR` | Your name, as Bitbucket shows it |
+| `PORT` | Only if your host needs something other than 8080 |
+
+If your host offers a health check, point it at `/healthz`. Opening that address should show `ok`.
+
+### 3. Connect Claude Code
+
+```bash
+git clone https://github.com/arewageek/beacon.git
+cd beacon
+go build -o bin/beacon-mcp ./cmd/mcp
+
+read -rsp 'Token: ' BEACON_TOKEN; echo
+claude mcp add beacon --scope user \
+  -e BEACON_URL=https://your-beacon-address -e BEACON_TOKEN="$BEACON_TOKEN" \
+  -- "$PWD/bin/beacon-mcp"
+unset BEACON_TOKEN
+```
+
+Use the same key as in step 2. Claude Code keeps it in `~/.claude.json`.
+
+Restart Claude Code, then ask it to announce one of your pull requests.
