@@ -49,7 +49,7 @@ Each person runs their own copy, with their own flow and their own key.
 
 You need:
 
-- Go 1.27 or later
+- Go 1.27.5 or later
 - Claude Code
 - Power Automate. The web request trigger may need a premium licence.
 - A place that can run a Docker container and gives it an HTTPS address
@@ -85,14 +85,14 @@ Deploy this repository using its `Dockerfile`, with these settings:
 | `BEACON_AUTHOR` | Your name, as Bitbucket shows it |
 | `PORT` | Only if your host needs something other than 8080 |
 
-If your host offers a health check, point it at `/healthz`. Opening that address should show `ok`.
+If your host offers a health check, point it at `/health`. Opening that address should show `ok`.
 
 ### 3. Connect Claude Code
 
 ```bash
 git clone https://github.com/arewageek/beacon.git
 cd beacon
-go build -o bin/beacon-mcp ./cmd/mcp
+go build -C apps/beacon -o "$PWD/bin/beacon-mcp" ./cmd/mcp
 
 read -rsp 'Token: ' BEACON_TOKEN; echo
 claude mcp add beacon --scope user \
@@ -104,3 +104,47 @@ unset BEACON_TOKEN
 Use the same key as in step 2. Claude Code keeps it in `~/.claude.json`.
 
 Restart Claude Code, then ask it to announce one of your pull requests.
+
+## Working on this repository
+
+Each project lives in its own folder with its own tools.
+
+| Folder | What goes there |
+| --- | --- |
+| `apps/beacon` | The API and the MCP server, in Go |
+| `sdks/<language>` | One folder per SDK. None yet |
+| `docs/learn` | Notes on why things are the way they are |
+
+`make test` tests every project and `make build` puts the programs in `bin/`. When you add a
+project, add it to the `Makefile`.
+
+### Inside `apps/beacon`
+
+| Folder | What it does |
+| --- | --- |
+| `cmd/api` | Starts the API, sets up its routes and answers `/announce` |
+| `cmd/mcp` | The MCP server that Claude Code runs |
+| `internal/announce` | What an announcement is, the checks on it and sending it to the flow |
+| `internal/middleware` | The secret key check |
+| `internal/utils` | Settings read from the environment, and the JSON reply |
+
+### Run the tests
+
+```bash
+make test
+```
+
+The tests use a stand-in for the flow, so nothing is posted to your chat.
+
+### Run the API on your machine
+
+This starts it with a throwaway key and a flow address that leads nowhere, so nothing is posted:
+
+```bash
+FLOW_URL=http://localhost:9 \
+BEACON_AUTHOR='Your Name' \
+BEACON_TOKEN="$(openssl rand -hex 32)" \
+go run -C apps/beacon ./cmd/api
+```
+
+In a second terminal, `curl http://localhost:8080/health` should answer `{"message":"ok"}`.

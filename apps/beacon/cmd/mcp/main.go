@@ -17,7 +17,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"beacon/internal/announce"
+	"github.com/arewageek/beacon/apps/beacon/internal/announce"
 )
 
 type config struct {

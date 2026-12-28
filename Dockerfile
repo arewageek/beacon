@@ -1,8 +1,9 @@
 FROM golang:1.27-alpine AS build
 WORKDIR /src
-COPY go.mod go.sum ./
+# Only apps/beacon is copied, so other projects in this repo never reach the image.
+COPY apps/beacon/go.mod apps/beacon/go.sum ./
 RUN go mod download
-COPY . .
+COPY apps/beacon ./
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /beacon-api ./cmd/api
 
 FROM alpine:3

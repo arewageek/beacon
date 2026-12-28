@@ -6,6 +6,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/arewageek/beacon/apps/beacon/internal/utils"
 )
 
 const (
@@ -24,7 +26,7 @@ func post(t *testing.T, flowStatus int, token, body string) (int, string) {
 	}))
 	t.Cleanup(flow.Close)
 
-	handler := newHandler(config{flowURL: flow.URL, token: testToken, author: "Jane Doe"}, flow.Client())
+	handler := newHandler(utils.Config{FlowURL: flow.URL, Token: testToken, Author: "Jane Doe"}, flow.Client())
 	req := httptest.NewRequest(http.MethodPost, "/announce", strings.NewReader(body))
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
