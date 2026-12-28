@@ -104,3 +104,16 @@ unset BEACON_TOKEN
 Use the same key as in step 2. Claude Code keeps it in `~/.claude.json`.
 
 Restart Claude Code, then ask it to announce one of your pull requests.
+
+## Working on this repository
+
+Each project lives in its own folder with its own tools.
+
+| Folder | What goes there |
+| --- | --- |
+| `apps/beacon` | The API and the MCP server, in Go |
+| `sdks/<language>` | One folder per SDK. None yet |
+| `docs/learn` | Notes on why things are the way they are |
+
+`make test` tests every project and `make build` puts the programs in `bin/`. When you add a
+project, add it to the `Makefile`.
