@@ -85,7 +85,7 @@ Deploy this repository using its `Dockerfile`, with these settings:
 | `BEACON_AUTHOR` | Your name, as Bitbucket shows it |
 | `PORT` | Only if your host needs something other than 8080 |
 
-If your host offers a health check, point it at `/healthz`. Opening that address should show `ok`.
+If your host offers a health check, point it at `/health`. Opening that address should show `ok`.
 
 ### 3. Connect Claude Code
 

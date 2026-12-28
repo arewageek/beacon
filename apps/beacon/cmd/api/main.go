@@ -40,7 +40,7 @@ func announceHandler(w http.ResponseWriter, r *http.Request, client *http.Client
 func newHandler(cfg utils.Config, client *http.Client) http.Handler {
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
 		utils.Reply(w, http.StatusOK, "ok")
 	})
 
