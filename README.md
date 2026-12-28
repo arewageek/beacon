@@ -49,7 +49,7 @@ Each person runs their own copy, with their own flow and their own key.
 
 You need:
 
-- Go 1.27 or later
+- Go 1.27.5 or later
 - Claude Code
 - Power Automate. The web request trigger may need a premium licence.
 - A place that can run a Docker container and gives it an HTTPS address
@@ -117,3 +117,34 @@ Each project lives in its own folder with its own tools.
 
 `make test` tests every project and `make build` puts the programs in `bin/`. When you add a
 project, add it to the `Makefile`.
+
+### Inside `apps/beacon`
+
+| Folder | What it does |
+| --- | --- |
+| `cmd/api` | Starts the API, sets up its routes and answers `/announce` |
+| `cmd/mcp` | The MCP server that Claude Code runs |
+| `internal/announce` | What an announcement is, the checks on it and sending it to the flow |
+| `internal/middleware` | The secret key check |
+| `internal/utils` | Settings read from the environment, and the JSON reply |
+
+### Run the tests
+
+```bash
+make test
+```
+
+The tests use a stand-in for the flow, so nothing is posted to your chat.
+
+### Run the API on your machine
+
+This starts it with a throwaway key and a flow address that leads nowhere, so nothing is posted:
+
+```bash
+FLOW_URL=http://localhost:9 \
+BEACON_AUTHOR='Your Name' \
+BEACON_TOKEN="$(openssl rand -hex 32)" \
+go run -C apps/beacon ./cmd/api
+```
+
+In a second terminal, `curl http://localhost:8080/health` should answer `{"message":"ok"}`.

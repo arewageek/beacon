@@ -18,6 +18,24 @@ Official pages, read 2026-12-28:
 - **The module path matches the folder** (`github.com/arewageek/beacon/apps/beacon`).
 - **The `Dockerfile` stays at the root**, so deploy settings do not change.
 
+## Packages in `apps/beacon`
+
+Imports point one way. Go refuses to build two packages that import each other.
+
+| Package | Imports from this project |
+| --- | --- |
+| `cmd/api` | `announce`, `middleware`, `utils` |
+| `cmd/mcp` | `announce` |
+| `internal/announce` | `utils` |
+| `internal/middleware` | `utils` |
+| `internal/utils` | nothing |
+
+`utils` must not import `announce` or `middleware`.
+
+**Every route that acts for the user is wrapped in `middleware.RequestBearer`.** Without it anyone
+who finds the address can post to the chat. The `no token` and `wrong token` tests in
+`cmd/api/main_test.go` catch this. `/health` is left open for the host.
+
 ## Adding a Go SDK
 
 1. Create `sdks/go` with `go mod init github.com/arewageek/beacon/sdks/go`.

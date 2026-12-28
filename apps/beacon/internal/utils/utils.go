@@ -28,7 +28,7 @@ func ConfigFromEnv() (Config, error) {
 		FlowURL: os.Getenv("FLOW_URL"),
 		Token:   os.Getenv("BEACON_TOKEN"),
 		Author:  os.Getenv("BEACON_AUTHOR"),
-		Port:    cmp.Or(os.Getenv("PORT"), "8080"),
+		Port:    cmp.Or(os.Getenv("PORT"), "8899"),
 	}
 
 	if cfg.FlowURL == "" || cfg.Author == "" || len(cfg.Token) < MinTokenLength {
